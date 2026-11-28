@@ -189,6 +189,7 @@ fn press(pressed: Press) {
       Press::OpenMain
       | Press::OpenConsole
       | Press::OpenIcons
+      | Press::OpenPhoenixIcons
       | Press::OpenPlugin(_)
       | Press::OpenDiscordUpdate
       | Press::Measure
