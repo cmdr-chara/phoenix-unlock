@@ -214,9 +214,11 @@ fn press(pressed: Press) {
          #[cfg(target_os = "android")]
          crate::discord_update::start();
       },
+      Press::ChooseIcon(index) => crate::icons::choose(index),
       Press::OpenMain
       | Press::OpenThemes
       | Press::OpenConsole
+      | Press::OpenIcons
       | Press::OpenPlugin(_)
       | Press::OpenTheme(_)
       | Press::OpenDiscordUpdate
