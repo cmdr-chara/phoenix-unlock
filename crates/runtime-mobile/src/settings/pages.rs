@@ -102,7 +102,7 @@ pub fn main_sections(plugins: &[PluginInfo]) -> Vec<Tree> {
       .chain(channel_section())
       .chain([
          section("Plugins", rows),
-         section("Launcher icons", icon_rows(|icon| icon.sunbird)),
+
          debug_section(),
          section("About", vec![
             value_row("Version", phoenix_runtime::update::VERSION),
@@ -487,6 +487,17 @@ fn icon_rows(include: fn(&crate::icons::LauncherIcon) -> bool) -> Vec<Tree> {
          )
       })
       .collect()
+}
+
+/// Phoenix's launcher icons, opened from Settings' Sunbird section.
+pub fn phoenix_icons_sections() -> Vec<Tree> {
+   vec![
+      section(
+         "Limited Time",
+         icon_rows(|icon| icon.sunbird && icon.limited),
+      ),
+      section("Sunbird", icon_rows(|icon| icon.sunbird && !icon.limited)),
+   ]
 }
 
 /// Discord's remaining launcher icons, laid out like its own App Icon page.

@@ -219,6 +219,7 @@ fn press(pressed: Press) {
       | Press::OpenThemes
       | Press::OpenConsole
       | Press::OpenIcons
+      | Press::OpenPhoenixIcons
       | Press::OpenPlugin(_)
       | Press::OpenTheme(_)
       | Press::OpenDiscordUpdate
