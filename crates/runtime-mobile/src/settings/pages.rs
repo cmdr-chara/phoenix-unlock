@@ -359,7 +359,7 @@ pub fn install_sections(status: Option<&(String, i64)>, plugins: &[PluginInfo]) 
    sections
 }
 
-/// Discord's alternate launcher icons, laid out like its own App Icon page.
+/// Sunbird and Discord launcher icons, laid out like Discord's App Icon page.
 pub fn icons_sections() -> Vec<Tree> {
    let current = phoenix_runtime::app_icon();
    let row = |(index, icon): (usize, &crate::icons::LauncherIcon)| {
@@ -370,17 +370,17 @@ pub fn icons_sections() -> Vec<Tree> {
          Press::ChooseIcon(index),
       )
    };
-   let limited = crate::icons::ICONS
-      .iter()
-      .enumerate()
-      .filter(|(_, icon)| icon.id == "HexagonIcon")
-      .map(row)
-      .collect();
-   let regular = crate::icons::ICONS
-      .iter()
-      .enumerate()
-      .filter(|(_, icon)| icon.id != "HexagonIcon")
-      .map(row)
-      .collect();
-   vec![section("Limited Time", limited), section("", regular)]
+   let rows = |include: fn(&crate::icons::LauncherIcon) -> bool| {
+      crate::icons::ICONS
+         .iter()
+         .enumerate()
+         .filter(|(_, icon)| include(icon))
+         .map(row)
+         .collect::<Vec<_>>()
+   };
+   vec![
+      section("Limited Time", rows(|icon| icon.limited)),
+      section("Sunbird", rows(|icon| icon.sunbird && !icon.limited)),
+      section("Discord", rows(|icon| !icon.sunbird && !icon.limited)),
+   ]
 }
