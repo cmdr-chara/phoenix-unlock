@@ -532,7 +532,9 @@ fn patch_split<'a>(
       }
       let name = &record.name;
       let open = prepared.gate == Gate::Open;
-      if let Some(data) = brand::replacement(name) {
+      if prepared.plugins.is_some()
+         && let Some(data) = brand::replacement(name)
+      {
          replaced[index] = Some(Some(data.to_vec()));
       } else if open && let Some(dir) = library.and_then(|library| host::lib_dir(name, library)) {
          let (patched, owned) = if record.method == Method::Stored {

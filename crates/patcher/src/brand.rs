@@ -7,7 +7,10 @@ struct Icon {
    webp:    &'static [u8],
 }
 
-const PREVIEW_DIR: &str = "res/drawable-xxhdpi-v4/images_native_custom_app_icons_";
+const PREVIEW_DIRS: &[&str] = &[
+   "res/drawable-xhdpi-v4/images_native_custom_app_icons_",
+   "res/drawable-xxhdpi-v4/images_native_custom_app_icons_",
+];
 const LAUNCHER_DIR: &str = "res/mipmap-xxxhdpi-v4/";
 
 const ICONS: &[Icon] = &[
@@ -88,11 +91,12 @@ const ICONS: &[Icon] = &[
 /// The replacement for a resource Discord ships, if Sunbird provides one.
 pub fn replacement(name: &str) -> Option<&'static [u8]> {
    for icon in ICONS {
-      if name
-         .strip_prefix(PREVIEW_DIR)
-         .and_then(|file| file.strip_suffix(".png"))
-         == Some(icon.preview)
-      {
+      if PREVIEW_DIRS.iter().any(|dir| {
+         name
+            .strip_prefix(dir)
+            .and_then(|file| file.strip_suffix(".png"))
+            == Some(icon.preview)
+      }) {
          return Some(icon.png);
       }
       if let Some(file) = name.strip_prefix(LAUNCHER_DIR)
