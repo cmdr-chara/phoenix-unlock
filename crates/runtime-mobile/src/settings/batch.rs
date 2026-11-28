@@ -204,6 +204,7 @@ impl Settings {
                if *kind == ViewKind::Navigator {
                   self.navigators.insert(*id);
                }
+               #[cfg(target_os = "android")]
                if props.iter().any(|(key, value)| {
                   *key == Prop::ACCESSIBILITY_ID
                      && matches!(value, Value::Str(found) if found == "App Icon")

@@ -322,7 +322,9 @@ fn patch_split<'a>(
          continue;
       }
       let name = &record.name;
-      if let Some(data) = brand::replacement(name) {
+      if prepared.plugins.is_some()
+         && let Some(data) = brand::replacement(name)
+      {
          replaced[index] = Some(Some(data.to_vec()));
       } else if let Some(dir) = name
          .strip_suffix(host::LIBRARY)

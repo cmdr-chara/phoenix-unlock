@@ -721,8 +721,11 @@ impl Engine {
       });
       let path = state().choices_path();
       let write = || -> std::io::Result<()> {
-         fs::create_dir_all(path.parent().expect("the choices path has a parent"))?;
-         fs::write(&path, json?)
+         let dir = path.parent().expect("the choices path has a parent");
+         fs::create_dir_all(dir)?;
+         let temporary = dir.join("choices.json.tmp");
+         fs::write(&temporary, json?)?;
+         fs::rename(&temporary, &path)
       };
       if let Err(err) = write() {
          log::error!("{}: {err}", path.display());
@@ -1065,9 +1068,7 @@ pub fn load_plugins(state: &'static State, bundled: Vec<Plugin>) -> Result<Vec<S
 
    let mut plugins = bundled
       .into_iter()
-      .map(|plugin| {
-         (plugin.name, Loaded::new(plugin.source, Origin::Bundled))
-      })
+      .map(|plugin| (plugin.name, Loaded::new(plugin.source, Origin::Bundled)))
       .collect::<BTreeMap<String, Loaded>>();
    for (name, source) in installed(&state.plugins_dir())? {
       match plugins.get_mut(&name) {
