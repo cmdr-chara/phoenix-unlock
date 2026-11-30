@@ -98,23 +98,47 @@ static PENDING_APPLY: AtomicBool = AtomicBool::new(false);
 /// from the resolved active mode's palette.
 static RADIUS_SCALE: AtomicU32 = AtomicU32::new(f32::NAN.to_bits());
 
-/// Lock-free cached `SunbirdPalette` RGBA words, refreshed once whenever
-/// `active_colors` changes so GPUI render passes never lock `STATE` or call
-/// `SemanticColors::get_mut`.
-static PALETTE_CACHE: [AtomicU32; 9] = {
-   let d = SunbirdPalette::DEFAULT.to_rgba_words();
-   [
-      AtomicU32::new(d[0]),
-      AtomicU32::new(d[1]),
-      AtomicU32::new(d[2]),
-      AtomicU32::new(d[3]),
-      AtomicU32::new(d[4]),
-      AtomicU32::new(d[5]),
-      AtomicU32::new(d[6]),
-      AtomicU32::new(d[7]),
-      AtomicU32::new(d[8]),
-   ]
-};
+macro_rules! palette_cache {
+   ($(($variant:ident, $static:ident, $field:ident)),+ $(,)?) => {
+      $(static $static: AtomicU32 =
+         AtomicU32::new(SunbirdPalette::DEFAULT.$field.to_rgba_u32());)+
+
+      #[derive(Clone, Copy)]
+      enum PaletteSlot {
+         $($variant,)+
+      }
+
+      impl PaletteSlot {
+         const ALL: &[Self] = &[$(Self::$variant),+];
+
+         fn cell(self) -> &'static AtomicU32 {
+            match self {
+               $(Self::$variant => &$static,)+
+            }
+         }
+
+         fn color(self, pal: SunbirdPalette) -> Color {
+            match self {
+               $(Self::$variant => pal.$field,)+
+            }
+         }
+      }
+   };
+}
+
+palette_cache! {
+   (BgSurface, BG_SURFACE, bg_surface),
+   (BgCard, BG_CARD, bg_card),
+   (BgCode, BG_CODE, bg_code),
+   (Border, BORDER, border),
+   (Text, TEXT, text),
+   (TextMuted, TEXT_MUTED, text_muted),
+   (Accent, ACCENT, accent),
+   (Danger, DANGER, danger),
+   (Positive, POSITIVE, positive),
+   (Icon, ICON, icon),
+   (IconMuted, ICON_MUTED, icon_muted),
+}
 
 thread_local! {
    static IN_DETOUR: Cell<bool> = const { Cell::new(false) };
@@ -908,6 +932,7 @@ pub fn radius_scale() -> Option<f32> {
 #[derive(Clone, Copy, Debug)]
 pub struct SunbirdPalette {
    pub bg_surface: Color,
+   pub bg_card:    Color,
    pub bg_code:    Color,
    pub border:     Color,
    pub text:       Color,
@@ -917,11 +942,14 @@ pub struct SunbirdPalette {
    pub positive:   Color,
    /// Discord's own interactive icons, like the chat bar's.
    pub icon:       Color,
+   /// Discord's muted icons, like the addon-card gear.
+   pub icon_muted: Color,
 }
 
 impl SunbirdPalette {
    const DEFAULT: Self = Self {
       bg_surface: Color::rgb(0x2B, 0x2D, 0x31),
+      bg_card:    Color::rgb(0x2B, 0x2D, 0x31),
       bg_code:    Color::rgb(0x12, 0x14, 0x1A),
       border:     Color::rgb(0x3F, 0x41, 0x47),
       text:       Color::rgb(0xF2, 0xF3, 0xF5),
@@ -930,21 +958,9 @@ impl SunbirdPalette {
       danger:     Color::rgb(0xFF, 0x7B, 0x72),
       positive:   Color::rgb(0x7E, 0xE7, 0x87),
       icon:       Color::rgb(0xB5, 0xBA, 0xC1),
+      icon_muted: Color::rgb(0x96, 0x97, 0x9E),
    };
 
-   const fn to_rgba_words(self) -> [u32; 9] {
-      [
-         self.bg_surface.to_rgba_u32(),
-         self.bg_code.to_rgba_u32(),
-         self.border.to_rgba_u32(),
-         self.text.to_rgba_u32(),
-         self.text_muted.to_rgba_u32(),
-         self.accent.to_rgba_u32(),
-         self.danger.to_rgba_u32(),
-         self.positive.to_rgba_u32(),
-         self.icon.to_rgba_u32(),
-      ]
-   }
 }
 
 impl Default for SunbirdPalette {
@@ -974,22 +990,27 @@ pub const fn color_to_argb(color: Color) -> u32 {
 /// work on the render thread).
 #[must_use]
 pub fn sunbird_palette() -> SunbirdPalette {
+   let color = |slot: PaletteSlot| {
+      Color::from_rgba_u32(slot.cell().load(Ordering::Relaxed))
+   };
    SunbirdPalette {
-      bg_surface: Color::from_rgba_u32(PALETTE_CACHE[0].load(Ordering::Relaxed)),
-      bg_code:    Color::from_rgba_u32(PALETTE_CACHE[1].load(Ordering::Relaxed)),
-      border:     Color::from_rgba_u32(PALETTE_CACHE[2].load(Ordering::Relaxed)),
-      text:       Color::from_rgba_u32(PALETTE_CACHE[3].load(Ordering::Relaxed)),
-      text_muted: Color::from_rgba_u32(PALETTE_CACHE[4].load(Ordering::Relaxed)),
-      accent:     Color::from_rgba_u32(PALETTE_CACHE[5].load(Ordering::Relaxed)),
-      danger:     Color::from_rgba_u32(PALETTE_CACHE[6].load(Ordering::Relaxed)),
-      positive:   Color::from_rgba_u32(PALETTE_CACHE[7].load(Ordering::Relaxed)),
-      icon:       Color::from_rgba_u32(PALETTE_CACHE[8].load(Ordering::Relaxed)),
+      bg_surface: color(PaletteSlot::BgSurface),
+      bg_card:    color(PaletteSlot::BgCard),
+      bg_code:    color(PaletteSlot::BgCode),
+      border:     color(PaletteSlot::Border),
+      text:       color(PaletteSlot::Text),
+      text_muted: color(PaletteSlot::TextMuted),
+      accent:     color(PaletteSlot::Accent),
+      danger:     color(PaletteSlot::Danger),
+      positive:   color(PaletteSlot::Positive),
+      icon:       color(PaletteSlot::Icon),
+      icon_muted: color(PaletteSlot::IconMuted),
    }
 }
 
 fn store_palette_cache(pal: SunbirdPalette) {
-   for (slot, word) in PALETTE_CACHE.iter().zip(pal.to_rgba_words()) {
-      slot.store(word, Ordering::Relaxed);
+   for slot in PaletteSlot::ALL {
+      slot.cell().store(slot.color(pal).to_rgba_u32(), Ordering::Relaxed);
    }
 }
 
@@ -1009,6 +1030,10 @@ fn refresh_palette_cache(hooks: &Hooks, colors: &AlignedBuf) {
       bg_surface: pick(
          &["background-surface-high", "background-base-lower"],
          fallback.bg_surface,
+      ),
+      bg_card:    pick(
+         &["card-background-default", "background-base-lower"],
+         fallback.bg_card,
       ),
       bg_code:    pick(
          &["background-base-lowest", "background-base-lower"],
@@ -1030,6 +1055,7 @@ fn refresh_palette_cache(hooks: &Hooks, colors: &AlignedBuf) {
          &["interactive-icon-default", "interactive-normal"],
          fallback.icon,
       ),
+      icon_muted: pick(&["icon-muted", "text-muted"], fallback.icon_muted),
    });
 }
 

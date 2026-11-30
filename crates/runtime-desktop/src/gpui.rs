@@ -1078,18 +1078,17 @@ impl Builder {
       });
    }
 
-   /// An 18px icon drawn from `svg`, or `fallback` as text when icons cannot
+   /// A 24px icon drawn from `svg`, or `fallback` as text when icons cannot
    /// be drawn, running `action` when pressed.
    fn icon_button(&self, svg: &str, fallback: &str, action: Action) -> Option<RawDiv> {
       let pal = crate::mana_theme::sunbird_palette();
-      let color = crate::mana_theme::color_to_hsla(pal.text_muted, None);
+      let color = crate::mana_theme::color_to_hsla(pal.icon_muted, None);
       let mut button = chain(self.sym.div_flex, self.raw_div());
       self.style_div(&mut button, |s| {
-         s.lengths(&s.at.padding, gpui_px(4.0));
          s.lengths(&s.at.corner_radii, gpui_px(4.0));
       });
       if let (Some(svgs), Some(path)) = (SVG.get(), crate::icons::register(svg)) {
-         let mut icon = svg_icon(self, svgs, path, gpui_px(18.0), color);
+         let mut icon = svg_icon(self, svgs, path, gpui_px(24.0), color);
          self.push_any(&mut button, &mut icon);
       } else {
          button = self.push_div(button, self.text_line(fallback, color, 16.0)?);
@@ -2010,17 +2009,31 @@ pub fn render_sunbird_page(
 /// Settings' gear, for a card whose plugin has settings.
 const GEAR_SVG: &str =
    "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path fill-rule=\"evenodd\" \
-    d=\"M19.90 9.81 L22.64 10.17 L22.64 13.83 L19.90 14.19 L19.13 16.04 L20.82 18.23 L18.23 20.82 \
-    L16.04 19.13 L14.19 19.90 L13.83 22.64 L10.17 22.64 L9.81 19.90 L7.96 19.13 L5.77 20.82 L3.18 \
-    18.23 L4.87 16.04 L4.10 14.19 L1.36 13.83 L1.36 10.17 L4.10 9.81 L4.87 7.96 L3.18 5.77 L5.77 \
-    3.18 L7.96 4.87 L9.81 4.10 L10.17 1.36 L13.83 1.36 L14.19 4.10 L16.04 4.87 L18.23 3.18 L20.82 \
-    5.77 L19.13 7.96Z M12 8.6 A3.4 3.4 0 1 0 12 15.4 A3.4 3.4 0 1 0 12 8.6Z\"/></svg>";
+    d=\"M10.56 1.1 C10.1 1.15 9.86 1.63 9.92 2.08 C10.1 3.24 9.73 4.28 8.94 4.61 C8.14 4.94 \
+    7.15 4.46 6.45 3.51 C6.18 3.15 5.67 2.99 5.31 3.27 C4.54 3.86 3.86 4.54 3.27 5.31 C2.99 5.67 \
+    3.15 6.18 3.51 6.45 C4.47 7.15 4.94 8.15 4.61 8.94 C4.28 9.74 3.24 10.1 2.08 9.92 C1.63 \
+    9.85 1.15 10.1 1.09 10.56 C1.03 11.51 1.03 12.49 1.09 13.44 C1.15 13.9 1.63 14.14 2.08 \
+    14.08 C3.24 13.9 4.28 14.27 4.61 15.06 C4.94 15.86 4.47 16.85 3.51 17.55 C3.15 17.82 \
+    2.99 18.33 3.27 18.69 C3.86 19.46 4.54 20.14 5.31 20.73 C5.67 21.01 6.18 20.85 6.45 \
+    20.49 C7.15 19.54 8.15 19.06 8.94 19.39 C9.74 19.72 10.1 20.76 9.92 21.92 C9.85 22.37 \
+    10.1 22.85 10.56 22.91 C11.51 22.97 12.49 22.97 13.44 22.91 C13.9 22.85 14.14 22.37 \
+    14.08 21.92 C13.9 20.76 14.27 19.72 15.06 19.39 C15.86 19.06 16.85 19.53 17.55 20.49 \
+    C17.82 20.85 18.33 21.01 18.69 20.73 C19.46 20.14 20.14 19.46 20.73 18.69 C21.01 18.33 \
+    20.85 17.82 20.49 17.55 C19.53 16.85 19.06 15.86 19.39 15.06 C19.72 14.26 20.76 13.9 \
+    21.92 14.08 C22.37 14.15 22.85 13.9 22.91 13.44 C22.97 12.49 22.97 11.51 22.91 10.56 \
+    C22.85 10.1 22.37 9.86 21.92 9.92 C20.76 10.1 19.72 9.73 19.39 8.94 C19.06 8.14 19.53 \
+    7.15 20.49 6.45 C20.85 6.18 21.01 5.67 20.73 5.31 C20.14 4.54 19.46 3.86 18.69 3.27 \
+    C18.33 2.99 17.82 3.15 17.55 3.51 C16.85 4.47 15.85 4.94 15.06 4.61 C14.26 4.28 13.9 \
+    3.24 14.08 2.08 C14.15 1.63 13.9 1.15 13.44 1.09 C12.49 1.03 11.51 1.03 10.56 1.1Z M16 \
+    12 A4 4 0 1 1 8 12 A4 4 0 1 1 16 12Z\"/></svg>";
 
-/// An `i` in a ring, for a card whose plugin has only details.
+/// A filled info marker, for a card whose plugin has only details.
 const INFO_SVG: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path \
-                        fill-rule=\"evenodd\" d=\"M12 2 A10 10 0 1 0 12 22 A10 10 0 1 0 12 2Z M12 \
-                        3.8 A8.2 8.2 0 1 1 12 20.2 A8.2 8.2 0 1 1 12 3.8Z M10.9 10.5 H13.1 V17 \
-                        H10.9Z M12 6.4 A1.35 1.35 0 1 0 12 9.1 A1.35 1.35 0 1 0 12 6.4Z\"/></svg>";
+                        fill-rule=\"evenodd\" d=\"M23 12 A11 11 0 1 1 1 12 A11 11 0 1 1 23 12Z \
+                        M13.5 7.25 A1.25 1.25 0 1 1 11 7.25 A1.25 1.25 0 1 1 13.5 7.25Z M12.73 \
+                        11.21 A1 1 0 1 0 10.77 10.79 L9.73 15.65 A2.77 2.77 0 0 0 14.04 18.48 \
+                        L14.28 18.31 A1 1 0 1 0 13.12 16.69 L12.88 16.86 A0.77 0.77 0 0 1 \
+                        11.68 16.07 L12.73 11.21Z\"/></svg>";
 
 impl PluginFilter {
    const fn label(self) -> &'static str {
@@ -2165,11 +2178,11 @@ fn render_grid(
       box_div = b.push_div(box_div, b.text_block("Nothing here", empty));
       return b.push_div(root, box_div);
    }
-   let mut grid = b.v_stack(12.0);
+   let mut grid = b.v_stack(16.0);
    let mut cards = cards.into_iter();
    while let Some(first) = cards.next() {
       let mut row = chain(b.sym.div_flex, b.raw_div());
-      b.style_div(&mut row, |s| s.lengths(&s.at.gap, gpui_px(12.0)));
+      b.style_div(&mut row, |s| s.lengths(&s.at.gap, gpui_px(16.0)));
       row = b.push_div(row, first);
       if let Some(second) = cards.next() {
          row = b.push_div(row, second);
@@ -2184,42 +2197,109 @@ fn render_grid(
    b.push_div(root, grid)
 }
 
-/// A half-width card: `title` and `desc` on the left, `controls` on the
-/// right.
-fn grid_card(b: &Builder, title: &str, desc: &str, controls: RawDiv) -> RawDiv {
-   const ALIGN_START: u8 = 2;
-   const JUSTIFY_SPACE_BETWEEN: u8 = 6;
+/// The shared compact card geometry for installed and catalog plugins.
+fn grid_card(
+   b: &Builder,
+   title: &str,
+   desc: &str,
+   controls: RawDiv,
+   warning: Option<&str>,
+) -> RawDiv {
+   const OVERFLOW_HIDDEN: u8 = 2;
+   const ALIGN_CENTER: u8 = 4;
+   const JUSTIFY_FLEX_END: u8 = 3;
    let pal = crate::mana_theme::sunbird_palette();
-   let mut card = chain(b.sym.div_flex, b.raw_div());
+   let mut card = b.v_stack(8.0);
    b.style_div(&mut card, |s| {
-      s.lengths(&s.at.gap, gpui_px(12.0));
-      s.set(s.at.align_items, ALIGN_START);
-      s.set(s.at.justify_content, JUSTIFY_SPACE_BETWEEN);
       s.lengths(&s.at.border_widths, gpui_px(1.0));
       s.lengths(&s.at.corner_radii, gpui_px(8.0));
       s.lengths(&s.at.padding, gpui_px(12.0));
       s.hsla(
          s.at.border_color,
-         crate::mana_theme::color_to_hsla(pal.border, Some(0.24)),
+         crate::mana_theme::color_to_hsla(pal.border, None),
       );
-      // A faint tint of the text color lifts the card off whatever the theme
-      // paints behind it, where a solid surface gray clashed with dark themes.
-      s.solid_background(crate::mana_theme::color_to_hsla(pal.text, Some(0.03)));
+      s.solid_background(crate::mana_theme::color_to_hsla(pal.bg_card, None));
       s.length(s.at.size[0], fraction(0.5));
-      // Flex items keep their content's width unless allowed below it, which
-      // pushed the pair past the page and the text past the controls.
       s.length(s.at.min_size[0], gpui_px(0.0));
    });
-   let mut text = b.raw_div();
-   b.style_div(&mut text, |s| {
+
+   let mut header = chain(b.sym.div_flex, b.raw_div());
+   b.style_div(&mut header, |s| {
+      s.lengths(&s.at.gap, gpui_px(8.0));
+      s.set(s.at.align_items, ALIGN_CENTER);
+      s.set(s.at.justify_content, JUSTIFY_FLEX_END);
+      s.length(s.at.size[0], W_FULL);
+   });
+   let mut title_wrap = b.raw_div();
+   b.style_div(&mut title_wrap, |s| {
+      s.length(s.at.size[0], W_FULL);
       s.length(s.at.min_size[0], gpui_px(0.0));
       s.float(s.at.flex_shrink, 1.0);
+      s.set(s.at.overflow_x, OVERFLOW_HIDDEN);
    });
-   text = b.push_div(text, b.text_block(title, desc));
-   card = b.push_div(card, text);
-   let mut controls = controls;
-   b.style_div(&mut controls, |s| s.float(s.at.flex_shrink, 0.0));
-   b.push_div(card, controls)
+   let mut custom_text = false;
+   if let Some(title_node) = b.text_line_weighted(
+      title,
+      crate::mana_theme::color_to_hsla(pal.text, None),
+      16.0,
+      Some(700.0),
+   ) {
+      custom_text = true;
+      let mut title_node = title_node;
+      b.style_div(&mut title_node, |s| {
+         s.shared_string(s.at.font_family, SharedString::from_static("gg sans"));
+      });
+      title_wrap = b.push_div(title_wrap, title_node);
+   } else {
+      let mut fallback_desc = desc.to_owned();
+      if let Some(note) = warning.filter(|note| !note.is_empty()) {
+         fallback_desc.push_str("\nNote: ");
+         fallback_desc.push_str(note);
+      }
+      title_wrap = b.push_div(title_wrap, b.text_block(title, &fallback_desc));
+   }
+   header = b.push_div(header, title_wrap);
+   let mut controls_node = controls;
+   b.style_div(&mut controls_node, |s| s.float(s.at.flex_shrink, 0.0));
+   header = b.push_div(header, controls_node);
+   card = b.push_div(card, header);
+
+   if custom_text
+      && let Some(desc_node) = b.text_line_weighted(
+         desc,
+         crate::mana_theme::color_to_hsla(pal.text, None),
+         14.0,
+         Some(400.0),
+      )
+   {
+      let mut note = desc_node;
+      b.style_div(&mut note, |s| {
+         s.shared_string(s.at.font_family, SharedString::from_static("gg sans"));
+         s.length(s.at.size[0], W_FULL);
+         s.length(s.at.size[1], gpui_px(36.0));
+         s.set(s.at.overflow_x, OVERFLOW_HIDDEN);
+      });
+      card = b.push_div(card, note);
+   }
+   if custom_text
+      && let Some(note) = warning.filter(|note| !note.is_empty())
+   {
+      let text = format!("Note: {note}");
+      if let Some(warning_node) = b.text_line_weighted(
+         &text,
+         crate::mana_theme::color_to_hsla(pal.text_muted, None),
+         13.0,
+         Some(400.0),
+      ) {
+         let mut footer = warning_node;
+         b.style_div(&mut footer, |s| {
+            s.shared_string(s.at.font_family, SharedString::from_static("gg sans"));
+            s.length(s.at.size[0], W_FULL);
+         });
+         card = b.push_div(card, footer);
+      }
+   }
+   card
 }
 
 /// The filters, then the plugins as a grid of cards. A card's gear or info
@@ -2306,7 +2386,7 @@ fn plugin_card(b: &Builder, plugin: &phoenix_runtime::PluginInfo) -> RawDiv {
       desc.push_str("Error: ");
       desc.push_str(err);
    }
-   let mut controls = b.h_row(8.0, false);
+   let mut controls = b.h_row(16.0, false);
    let (svg, fallback) = if plugin.settings.is_empty() {
       (INFO_SVG, "i")
    } else {
@@ -2325,7 +2405,7 @@ fn plugin_card(b: &Builder, plugin: &phoenix_runtime::PluginInfo) -> RawDiv {
          Action::TogglePlugin(plugin.name.clone()),
       ),
    );
-   grid_card(b, &plugin.name, &desc, controls)
+   grid_card(b, &plugin.name, &desc, controls, None)
 }
 
 /// The filters, then the site's plugins as a grid of cards, each with its
@@ -2422,20 +2502,14 @@ fn render_catalog_tab(
    )
 }
 
-/// A site plugin's card: its name, description and note, and its install
-/// button over its desktop support.
+/// A site plugin's compact card, with support beside its install action.
 fn catalog_card(b: &Builder, item: &Listed, installed: bool) -> RawDiv {
-   const ALIGN_END: u8 = 3;
-   let mut desc = item.description.clone();
-   if let Some(note) = item.warning.as_deref().filter(|note| !note.is_empty()) {
-      desc.push_str(" · Note: ");
-      desc.push_str(note);
+   let mut controls = b.h_row(8.0, false);
+   if let Some(badge) = b.compat_badge(DesktopCompat::of(&item.name)) {
+      controls = b.push_div(controls, badge);
    }
-   // The tag goes under the button, in the space the description leaves.
-   let mut column = b.v_stack(8.0);
-   b.style_div(&mut column, |s| s.set(s.at.align_items, ALIGN_END));
-   let mut controls = b.push_button(
-      column,
+   controls = b.push_button(
+      controls,
       &format!("sunbird-cat-{}", item.name),
       if installed { "Reinstall" } else { "Install" },
       if installed {
@@ -2446,10 +2520,13 @@ fn catalog_card(b: &Builder, item: &Listed, installed: bool) -> RawDiv {
       BtnSize::Small,
       Action::InstallCatalog(item.name.clone()),
    );
-   if let Some(badge) = b.compat_badge(DesktopCompat::of(&item.name)) {
-      controls = b.push_div(controls, badge);
-   }
-   grid_card(b, &item.name, &desc, controls)
+   grid_card(
+      b,
+      &item.name,
+      &item.description,
+      controls,
+      item.warning.as_deref(),
+   )
 }
 
 /// The page the last gear or info icon opened, rebuilt after each change on
