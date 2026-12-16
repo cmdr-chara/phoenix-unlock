@@ -478,20 +478,31 @@ impl DesktopHost for Host {
 /// Plasma draws Discord's app icon for anything named `com.discord.libdiscord`,
 /// whatever the file holds.
 const TRAY_ICON: &[u8] = include_bytes!("tools.sunbird.Sunbird.png");
+const TASKBAR_ICON: &[u8] = include_bytes!("tools.sunbird.MonoDarkGear.png");
 
-/// Writes Sunbird's PNG where the tray and launcher entries can use it.
-fn write_sunbird_icon() -> Result<PathBuf, Error> {
+/// Writes `bytes` as `name` where the tray and launcher entries can use it.
+fn write_icon(name: &str, bytes: &[u8]) -> Result<PathBuf, Error> {
    let dir = data_home()
       .ok_or_else(|| platform("HOME is unset".to_owned()))?
       .join("sunbird");
-   let png = dir.join("tools.sunbird.Sunbird.png");
-   let current = std::fs::read(&png).is_ok_and(|bytes| bytes == TRAY_ICON);
+   let png = dir.join(name);
+   let current = std::fs::read(&png).is_ok_and(|current| current == bytes);
    if !current {
       std::fs::create_dir_all(&dir)
-         .and_then(|()| std::fs::write(&png, TRAY_ICON))
+         .and_then(|()| std::fs::write(&png, bytes))
          .map_err(|err| platform(format!("{}: {err}", png.display())))?;
    }
    Ok(png)
+}
+
+/// Writes Sunbird's PNG where the tray can use it.
+fn write_sunbird_icon() -> Result<PathBuf, Error> {
+   write_icon("tools.sunbird.Sunbird.png", TRAY_ICON)
+}
+
+/// Writes the Mono Dark Gear launcher artwork the opt-in taskbar entry uses.
+fn write_taskbar_icon() -> Result<PathBuf, Error> {
+   write_icon("tools.sunbird.MonoDarkGear.png", TASKBAR_ICON)
 }
 
 /// Sunbird's own icon, else Discord's from its `AppImage` or package, else
@@ -634,7 +645,7 @@ fn set_taskbar_icon(sunbird: bool) -> Result<(), Error> {
       return Ok(());
    }
    let icon = if sunbird {
-      write_sunbird_icon()?.to_string_lossy().into_owned()
+      write_taskbar_icon()?.to_string_lossy().into_owned()
    } else {
       discord_icon().to_owned()
    };
