@@ -814,12 +814,20 @@ pub fn app_icon() -> String {
       .unwrap_or_else(|| "AppIcon".to_owned())
 }
 
+/// Whether Settings has explicitly chosen a launcher icon, Default included.
+#[must_use]
+pub fn app_icon_chosen() -> bool {
+   APP_ICON
+      .read()
+      .unwrap_or_else(std::sync::PoisonError::into_inner)
+      .is_some()
+}
+
 /// Remembers the launcher icon chosen in Settings.
 pub fn set_app_icon(icon: &str) {
    *APP_ICON
       .write()
-      .unwrap_or_else(std::sync::PoisonError::into_inner) =
-      (icon != "AppIcon").then(|| icon.to_owned());
+      .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(icon.to_owned());
    if let Some(engine) = engine() {
       engine.save_choices();
    }

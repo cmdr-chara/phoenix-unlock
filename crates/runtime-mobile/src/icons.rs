@@ -203,18 +203,18 @@ pub fn preview(resource: &str) -> String {
    format!("res://{resource}")
 }
 
-/// Whether a guest call starting with `head` is `AppIcon.set` while Phoenix
-/// has a non-default launcher icon saved.
+/// Whether a guest call starting with `head` is `AppIcon.set` after Phoenix
+/// has a launcher icon choice saved, Default included.
 pub fn wants(head: &[u8]) -> bool {
    crate::host::table()
       .and_then(|table| table.call(crate::host::Method::AppIconSet))
       .is_some_and(|target| phoenix_wire::HostCall::target(head) == Some(target))
-      && phoenix_runtime::app_icon() != "AppIcon"
+      && phoenix_runtime::app_icon_chosen()
 }
 
 /// Rewrites Discord's startup icon synchronization to the choice Phoenix
-/// saved. Discord otherwise resets the aliases to its account setting a few
-/// seconds after every launch.
+/// saved. Discord otherwise resets the aliases to its own stored setting a
+/// few seconds after every launch.
 pub fn intercept_call(frame: &[u8]) -> crate::bridge::Action {
    use phoenix_wire::{
       HostCall,
