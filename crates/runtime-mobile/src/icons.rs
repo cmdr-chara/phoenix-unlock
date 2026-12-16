@@ -203,6 +203,53 @@ pub fn preview(resource: &str) -> String {
    format!("res://{resource}")
 }
 
+/// Whether a guest call starting with `head` is `AppIcon.set` while Phoenix
+/// has a non-default launcher icon saved.
+pub fn wants(head: &[u8]) -> bool {
+   crate::host::table()
+      .and_then(|table| table.call(crate::host::Method::AppIconSet))
+      .is_some_and(|target| phoenix_wire::HostCall::target(head) == Some(target))
+      && phoenix_runtime::app_icon() != "AppIcon"
+}
+
+/// Rewrites Discord's startup icon synchronization to the choice Phoenix
+/// saved. Discord otherwise resets the aliases to its account setting a few
+/// seconds after every launch.
+pub fn intercept_call(frame: &[u8]) -> crate::bridge::Action {
+   use phoenix_wire::{
+      HostCall,
+      Value,
+   };
+
+   use crate::{
+      bridge::Action,
+      host::Field,
+   };
+
+   let chosen = phoenix_runtime::app_icon();
+   let Ok(mut call) = HostCall::decode(frame) else {
+      return Action::Pass;
+   };
+   let Some(key) = crate::host::table().and_then(|table| table.key(Field::Id)) else {
+      return Action::Pass;
+   };
+   let Value::Obj(entries) = &mut call.args else {
+      return Action::Pass;
+   };
+   for (field, value) in entries {
+      if *field == key && value.as_str() != Some(chosen.as_str()) {
+         log::info!("launcher icon: kept {chosen}");
+         *value = Value::Str(chosen);
+         // `HostCall` does not keep the call number, so carry it over from
+         // the guest's frame before replacing the arguments.
+         let mut rewritten = call.encode();
+         rewritten[6..12].copy_from_slice(&frame[6..12]);
+         return Action::Replace(rewritten);
+      }
+   }
+   Action::Pass
+}
+
 #[cfg(target_os = "android")]
 fn suffix(icon: &LauncherIcon) -> &str {
    if icon.id == "AppIcon" {
@@ -339,10 +386,9 @@ fn set_components(selected: &LauncherIcon) -> Result<(), String> {
             } else {
                0
             };
-            // Android 16 rolls launcher aliases back while their process
-            // survives.
+            // Match Discord's own icon updates, which keep the app alive.
             let args = [jvalue { l: component }, jvalue { i: state }, jvalue {
-               i: 0,
+               i: 1,
             }];
             let setting = jni!(env, NewObjectA, setting_class, setting_init, args.as_ptr());
             jni!(env, DeleteLocalRef, component);
@@ -386,8 +432,8 @@ pub fn choose(index: usize) {
       return;
    };
    let previous = phoenix_runtime::app_icon();
-   // Android kills the app while changing its launcher components, so the
-   // choice must be saved before the call that may never return.
+   // Save before changing components so the choice survives even if an
+   // older Android build still restarts the app for them.
    phoenix_runtime::set_app_icon(icon.id);
    let result = set_components(icon).or_else(|_| {
       crate::host::send(
