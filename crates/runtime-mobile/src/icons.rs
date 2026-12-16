@@ -385,6 +385,10 @@ pub fn choose(index: usize) {
    let Some(icon) = ICONS.get(index) else {
       return;
    };
+   let previous = phoenix_runtime::app_icon();
+   // Android kills the app while changing its launcher components, so the
+   // choice must be saved before the call that may never return.
+   phoenix_runtime::set_app_icon(icon.id);
    let result = set_components(icon).or_else(|_| {
       crate::host::send(
          crate::host::Method::AppIconSet,
@@ -400,10 +404,10 @@ pub fn choose(index: usize) {
       .map_err(|err| err.to_string())
    });
    match result {
-      Ok(()) => {
-         phoenix_runtime::set_app_icon(icon.id);
-         log::info!("launcher icon: {}", icon.id);
+      Ok(()) => log::info!("launcher icon: {}", icon.id),
+      Err(err) => {
+         phoenix_runtime::set_app_icon(&previous);
+         log::error!("launcher icon: {err}");
       },
-      Err(err) => log::error!("launcher icon: {err}"),
    }
 }
