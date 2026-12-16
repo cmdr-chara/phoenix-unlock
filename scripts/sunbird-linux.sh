@@ -25,8 +25,8 @@ data=${XDG_DATA_HOME:-$HOME/.local/share}
 home=$data/sunbird
 terminal_entry=$HOME/.local/bin/sunbird
 # Discord rewrites this entry on every start while it has X-Discord-AppImage.
-# Hidden: desktops match Discord's window to it by name, so it gives the
-# taskbar Discord's icon while the menu lists Sunbird's own entry.
+# Hidden: desktops match Discord's window to it by name, so its icon is the
+# one the taskbar shows. Sunbird's settings can opt into Sunbird's icon there.
 entry=$data/applications/com.discord.libdiscord.desktop
 menu_entry=$data/applications/sunbird.desktop
 gate_entry=$data/applications/sunbird-gate-only.desktop
@@ -570,13 +570,17 @@ has_icon() (
 # com.discord.libdiscord, the theme's discord icon stands in.
 discord_icon=discord
 has_icon com.discord.libdiscord && discord_icon=com.discord.libdiscord
+runtime_conf=${LIBDISCORD_DATA_DIR:-$data/discord-phoenix}/sunbird/launcher.conf
+taskbar_icon=$discord_icon
+grep -qx 'sunbird_taskbar_icon=true' "$runtime_conf" 2>/dev/null &&
+   taskbar_icon=tools.sunbird.Sunbird
 cat >"$entry" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Discord
 Comment=Discord with Sunbird
 Exec="$home/sunbird"$exec_args %U
-Icon=$discord_icon
+Icon=$taskbar_icon
 StartupWMClass=com.discord.libdiscord
 NoDisplay=true
 Terminal=false
